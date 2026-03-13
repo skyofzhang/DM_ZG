@@ -1,0 +1,163 @@
+=== kpbl-out.log (last 120 lines) ===
+[DouyinAPI] Filtered test gift from 小玩法88
+[KPBL] 📨 Push: msg_type=live_gift, roomid=7614139683043396395
+[DouyinAPI] Filtered test gift from 小玩法88
+[KPBL] 📨 Push: msg_type=live_gift, roomid=7614139683043396395
+[DouyinAPI] Filtered test gift from 小玩法88
+[KPBL] 📨 Push: msg_type=live_gift, roomid=7614139683043396395
+[DouyinAPI] Filtered test gift from 小玩法88
+[KPBL] 📨 Push: msg_type=live_gift, roomid=7614139683043396395
+[DouyinAPI] Filtered test gift from 小玩法88
+[KPBL] 📨 Push: msg_type=live_comment, roomid=7614139683043396395
+[GameEngine] Spawned 1x tier1(小猪), ids=[2]
+[KPBL] 📨 Push: msg_type=live_gift, roomid=7614139683043396395
+[DouyinAPI] Filtered test gift from 小玩法88
+[GameEngine] Cleared 1 expired obstacles, remaining: 0
+[GameEngine] Goal reached! distance=1001.9m
+[GameEngine] Game ended: reason=goal_reached, distance=1002.4m, collisions=1
+[Room:7614139683043396395] Reset game
+[SIM] 弹幕模拟器已关闭
+[GameEngine] Reset to idle
+[Room:7614139683043396395] Reset game
+[SIM] 弹幕模拟器已关闭
+[GameEngine] Reset to idle
+[Room:7614139683043396395] Start game, difficulty=normal
+[GameEngine] Game started: difficulty=normal, duration=1800s, target=1000m
+[GameEngine] First position received: distance=1002.4m
+[GameEngine] Goal reached! distance=1002.4m
+[GameEngine] Game ended: reason=goal_reached, distance=1002.4m, collisions=0
+[Room:7614139683043396395] Reset game
+[SIM] 弹幕模拟器已关闭
+[GameEngine] Reset to idle
+[Room:7614139683043396395] Reset game
+[SIM] 弹幕模拟器已关闭
+[GameEngine] Reset to idle
+[Room:7614139683043396395] Start game, difficulty=normal
+[GameEngine] Game started: difficulty=normal, duration=1800s, target=1000m
+[GameEngine] First position received: distance=0m
+[KPBL] 📨 Push: msg_type=live_gift, roomid=7614139683043396395
+[DouyinAPI] Filtered test gift from 小玩法88
+[Room:7614139683043396395] Unknown message: leave_room
+[Room:7614139683043396395] Client removed (remaining: 0)
+[SIM] 弹幕模拟器已关闭
+[Room:7614139683043396395] Game paused (was running)
+[GameEngine] Paused
+[Room:7614139683043396395] Paused - will destroy in 30 minutes
+[KPBL] Client disconnected from room: 7614139683043396395
+[DouyinAPI] Cleaned 3 expired msg_ids (remaining: 11)
+[DouyinAPI] Cleaned 8 expired msg_ids (remaining: 3)
+[KPBL] Douyin init request: token=qqkKGdMXud9i0nY9U0TO... (len=144)
+[DouyinAPI] GetRoomInfo: token=qqkKGdMXud9i0nY9U0TO... (len=144)
+[DouyinAPI] Using access_token: 08011218474a70464c73...
+[DouyinAPI] GetRoomInfo response: {"data":{"ack_cfg":[{"ack_type":1,"batch_interval":1,"batch_max_num":1,"msg_type":"live_gift"},{"ack_type":2,"batch_interval":1,"batch_max_num":1,"msg_type":"live_gift"},{"ack_type":1,"batch_interval":1,"batch_max_num":1,"msg_type":"live_comment"},{"ack_type":2,"batch_interval":1,"batch_max_num":1,"
+[DouyinAPI] GetRoomInfo success: room_id=7614149125442521891 (raw_match=true), anchor=小玩法88
+[DouyinAPI] ✅ Task started: live_comment for room 7614149125442521891 (task_id: 7614159748602628902)
+[DouyinAPI] ✅ Task started: live_gift for room 7614149125442521891 (task_id: 7614159737957174054)
+[DouyinAPI] ✅ Task started: live_like for room 7614149125442521891 (task_id: 7614159819015981850)
+[DouyinAPI] Init complete: room=7614149125442521891, immediate_tasks=live_comment,live_gift,live_like, retrying=false
+[KPBL] Client connected (waiting for join_room)
+[PM:7614149125442521891] Data directory created: /root/DM_ZG/Server/data/rooms/7614149125442521891
+[PM:7614149125442521891] No match history found, starting fresh
+[PM:7614149125442521891] No player stats found, starting fresh
+[BarrageSimulator] 初始化100个固定假人池（含头像）
+[Room:7614149125442521891] Created
+[RoomManager] Room created: 7614149125442521891 (total: 3)
+[Room:7614149125442521891] Host set: host (first client)
+[Room:7614149125442521891] Client added (total: 1)
+[KPBL] Client joined room: 7614149125442521891
+[Room:7614149125442521891] Reset game
+[SIM] 弹幕模拟器已关闭
+[GameEngine] Reset to idle
+[Room:7614149125442521891] Reset game
+[SIM] 弹幕模拟器已关闭
+[GameEngine] Reset to idle
+[Room:7614149125442521891] Start game, difficulty=normal
+[GameEngine] Game started: difficulty=normal, duration=1800s, target=1000m
+[GameEngine] First position received: distance=0m
+[SIM] 弹幕模拟器已关闭
+[GameEngine] Reset to idle
+[PM:7614152102931221267] Data saved to disk. History: 0, Players: 0
+[Room:7614152102931221267] Destroyed
+[KPBL] 📨 Push: msg_type=live_gift, roomid=7614149125442521891
+[DouyinAPI] Filtered test gift from 33小玩法
+[KPBL] 📨 Push: msg_type=live_gift, roomid=7614149125442521891
+[DouyinAPI] Filtered test gift from 33小玩法
+[DouyinAPI] Cleaned 2 expired msg_ids (remaining: 3)
+[KPBL] 📨 Push: msg_type=live_gift, roomid=7614149125442521891
+[DouyinAPI] Filtered test gift from 33小玩法
+[KPBL] 📨 Push: msg_type=live_gift, roomid=7614149125442521891
+[DouyinAPI] Filtered test gift from 33小玩法
+[KPBL] 📨 Push: msg_type=live_gift, roomid=7614149125442521891
+[DouyinAPI] Filtered test gift from 33小玩法
+[Room:7614149125442521891] Unknown message: leave_room
+[Room:7614149125442521891] Client removed (remaining: 0)
+[SIM] 弹幕模拟器已关闭
+[Room:7614149125442521891] Game paused (was running)
+[GameEngine] Paused
+[Room:7614149125442521891] Paused - will destroy in 30 minutes
+[KPBL] Client disconnected from room: 7614149125442521891
+[DouyinAPI] 🔄 Renewing push tasks for 4 rooms...
+[RoomManager] Cleanup: removed 1 rooms (remaining: 2)
+[DouyinAPI] ✅ Room 7614149125442521891 tasks renewed (3 types)
+[DouyinAPI] Cleaned 1 expired msg_ids (remaining: 5)
+[DouyinAPI] Cleaned 2 expired msg_ids (remaining: 3)
+[DouyinAPI] Cleaned 3 expired msg_ids (remaining: 0)
+[SIM] 弹幕模拟器已关闭
+[GameEngine] Reset to idle
+[PM:7614139683043396395] Data saved to disk. History: 0, Players: 0
+[Room:7614139683043396395] Destroyed
+[SIM] 弹幕模拟器已关闭
+[GameEngine] Reset to idle
+[PM:7614149125442521891] Data saved to disk. History: 0, Players: 0
+[Room:7614149125442521891] Destroyed
+[DouyinAPI] 🔄 Renewing push tasks for 4 rooms...
+[RoomManager] Cleanup: removed 2 rooms (remaining: 0)
+[DouyinAPI] Access token refreshed, expires in 6900s
+[DouyinAPI] 🔄 Renewing push tasks for 4 rooms...
+[DouyinAPI] 🔄 Renewing push tasks for 4 rooms...
+[DouyinAPI] 🔄 Renewing push tasks for 4 rooms...
+[DouyinAPI] 🔄 Renewing push tasks for 4 rooms...
+[DouyinAPI] Access token refreshed, expires in 6900s
+[DouyinAPI] 🔄 Renewing push tasks for 4 rooms...
+
+=== kpbl-error.log (last 40 lines) ===
+[DouyinAPI] ⚠️ Renew failed: live_comment for room 7614139683043396395 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_gift for room 7614139683043396395 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_like for room 7614139683043396395 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Room 7614139683043396395 renew: 0 ok, 3 failed
+[DouyinAPI] ⚠️ Renew failed: live_comment for room 7614149125442521891 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_gift for room 7614149125442521891 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_like for room 7614149125442521891 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Room 7614149125442521891 renew: 0 ok, 3 failed
+[DouyinAPI] ⚠️ Renew failed: live_comment for room 7614141121186990886 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_gift for room 7614141121186990886 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_like for room 7614141121186990886 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Room 7614141121186990886 renew: 0 ok, 3 failed
+[DouyinAPI] ⚠️ Renew failed: live_comment for room 7614152102931221267 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_gift for room 7614152102931221267 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_like for room 7614152102931221267 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Room 7614152102931221267 renew: 0 ok, 3 failed
+[DouyinAPI] ⚠️ Renew failed: live_comment for room 7614139683043396395 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_gift for room 7614139683043396395 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_like for room 7614139683043396395 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Room 7614139683043396395 renew: 0 ok, 3 failed
+[DouyinAPI] ⚠️ Renew failed: live_comment for room 7614149125442521891 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_gift for room 7614149125442521891 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_like for room 7614149125442521891 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Room 7614149125442521891 renew: 0 ok, 3 failed
+[DouyinAPI] ⚠️ Renew failed: live_comment for room 7614141121186990886 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_gift for room 7614141121186990886 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_like for room 7614141121186990886 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Room 7614141121186990886 renew: 0 ok, 3 failed
+[DouyinAPI] ⚠️ Renew failed: live_comment for room 7614152102931221267 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_gift for room 7614152102931221267 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_like for room 7614152102931221267 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Room 7614152102931221267 renew: 0 ok, 3 failed
+[DouyinAPI] ⚠️ Renew failed: live_comment for room 7614139683043396395 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_gift for room 7614139683043396395 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_like for room 7614139683043396395 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Room 7614139683043396395 renew: 0 ok, 3 failed
+[DouyinAPI] ⚠️ Renew failed: live_comment for room 7614149125442521891 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_gift for room 7614149125442521891 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Renew failed: live_like for room 7614149125442521891 (err_no: 1, msg: status=5003019 message=推送任务不符合开启的限制条件)
+[DouyinAPI] ⚠️ Room 7614149125442521891 renew: 0 ok, 3 failed

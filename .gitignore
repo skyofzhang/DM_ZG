@@ -1,0 +1,36 @@
+# Unity生成目录
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Mm]emory[Cc]aptures/
+[Uu]ser[Ss]ettings/
+*.suo
+*.tmp
+*.unityproj
+*.DS_Store
+
+# Visual Studio
+.vs/
+*.csproj
+*.sln
+*.user
+
+# Node.js
+Server/node_modules/
+Server/.env
+npm-debug.log*
+
+# 打包输出
+Builds/
+
+# OS
+Thumbs.db
+Desktop.ini
+nul
+
+# 打包产物（超过GitHub 100MB限制）
+*.zip
+Builds/

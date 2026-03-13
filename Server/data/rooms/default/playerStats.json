@@ -1,0 +1,34 @@
+{
+  "sim_007": {
+    "name": "黄甜甜",
+    "avatarUrl": "https://api.dicebear.com/7.x/bottts/png?seed=sim_007&size=128",
+    "totalScore": 1,
+    "wins": 0,
+    "matches": 0,
+    "lastActive": 1772793052343,
+    "weeklyScore": 1,
+    "monthlyScore": 1,
+    "weeklyWins": 0,
+    "monthlyWins": 0,
+    "currentStreak": 0,
+    "bestStreak": 0,
+    "lastResetWeek": "2026-W11",
+    "lastResetMonth": "2026-03"
+  },
+  "sim_075": {
+    "name": "陈秀英",
+    "avatarUrl": "https://api.dicebear.com/7.x/adventurer/png?seed=sim_075&size=128",
+    "totalScore": 100,
+    "wins": 0,
+    "matches": 0,
+    "lastActive": 1772793055344,
+    "weeklyScore": 100,
+    "monthlyScore": 100,
+    "weeklyWins": 0,
+    "monthlyWins": 0,
+    "currentStreak": 0,
+    "bestStreak": 0,
+    "lastResetWeek": "2026-W11",
+    "lastResetMonth": "2026-03"
+  }
+}

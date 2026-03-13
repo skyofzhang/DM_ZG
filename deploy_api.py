@@ -1,0 +1,11 @@
+import paramiko
+ssh = paramiko.SSHClient()
+ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+ssh.connect('111.229.139.80', username='root', password='Ouxuanze@qq#$@')
+sftp = ssh.open_sftp()
+sftp.put('E:/AIProject/DM_ZG/Server/src/DouyinAPI.js', '/root/DM_ZG/Server/src/DouyinAPI.js')
+sftp.close()
+stdin, stdout, stderr = ssh.exec_command('pm2 restart kpbl && sleep 2 && pm2 status 2>&1')
+print(stdout.read().decode('utf-8', errors='replace'))
+ssh.close()
+print("Done")

@@ -1,0 +1,286 @@
+
+10056_os.png
+size: 993,993
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+role_chouka_1
+  rotate: false
+  xy: 583, 10
+  size: 90, 27
+  orig: 90, 27
+  offset: 0, 0
+  index: -1
+role_chouka_10
+  rotate: false
+  xy: 644, 146
+  size: 124, 77
+  orig: 124, 77
+  offset: 0, 0
+  index: -1
+role_chouka_11
+  rotate: false
+  xy: 910, 717
+  size: 51, 126
+  orig: 51, 126
+  offset: 0, 0
+  index: -1
+role_chouka_12
+  rotate: false
+  xy: 910, 845
+  size: 60, 146
+  orig: 60, 146
+  offset: 0, 0
+  index: -1
+role_chouka_13
+  rotate: false
+  xy: 855, 53
+  size: 54, 61
+  orig: 54, 61
+  offset: 0, 0
+  index: -1
+role_chouka_14
+  rotate: false
+  xy: 717, 557
+  size: 56, 61
+  orig: 56, 61
+  offset: 0, 0
+  index: -1
+role_chouka_15
+  rotate: false
+  xy: 910, 362
+  size: 75, 65
+  orig: 75, 65
+  offset: 0, 0
+  index: -1
+role_chouka_16
+  rotate: false
+  xy: 644, 225
+  size: 107, 111
+  orig: 107, 111
+  offset: 0, 0
+  index: -1
+role_chouka_17
+  rotate: false
+  xy: 118, 27
+  size: 185, 126
+  orig: 185, 126
+  offset: 0, 0
+  index: -1
+role_chouka_18
+  rotate: false
+  xy: 581, 338
+  size: 162, 49
+  orig: 162, 49
+  offset: 0, 0
+  index: -1
+role_chouka_19
+  rotate: false
+  xy: 416, 18
+  size: 165, 126
+  orig: 165, 126
+  offset: 0, 0
+  index: -1
+role_chouka_2
+  rotate: false
+  xy: 855, 14
+  size: 94, 37
+  orig: 94, 37
+  offset: 0, 0
+  index: -1
+role_chouka_20
+  rotate: false
+  xy: 714, 461
+  size: 73, 78
+  orig: 73, 78
+  offset: 0, 0
+  index: -1
+role_chouka_21
+  rotate: false
+  xy: 776, 36
+  size: 77, 78
+  orig: 77, 78
+  offset: 0, 0
+  index: -1
+role_chouka_22
+  rotate: false
+  xy: 583, 39
+  size: 126, 105
+  orig: 126, 105
+  offset: 0, 0
+  index: -1
+role_chouka_23
+  rotate: false
+  xy: 881, 259
+  size: 85, 51
+  orig: 85, 51
+  offset: 0, 0
+  index: -1
+role_chouka_24
+  rotate: false
+  xy: 753, 236
+  size: 126, 83
+  orig: 126, 83
+  offset: 0, 0
+  index: -1
+role_chouka_26
+  rotate: false
+  xy: 711, 37
+  size: 63, 107
+  orig: 63, 107
+  offset: 0, 0
+  index: -1
+role_chouka_27
+  rotate: false
+  xy: 910, 511
+  size: 65, 100
+  orig: 65, 100
+  offset: 0, 0
+  index: -1
+role_chouka_29
+  rotate: false
+  xy: 714, 405
+  size: 71, 54
+  orig: 71, 54
+  offset: 0, 0
+  index: -1
+role_chouka_3
+  rotate: false
+  xy: 305, 24
+  size: 109, 129
+  orig: 109, 129
+  offset: 0, 0
+  index: -1
+role_chouka_30
+  rotate: false
+  xy: 550, 541
+  size: 165, 77
+  orig: 165, 77
+  offset: 0, 0
+  index: -1
+role_chouka_31a
+  rotate: false
+  xy: 118, 155
+  size: 308, 178
+  orig: 308, 178
+  offset: 0, 0
+  index: -1
+role_chouka_32
+  rotate: false
+  xy: 910, 312
+  size: 48, 48
+  orig: 48, 48
+  offset: 0, 0
+  index: -1
+role_chouka_33
+  rotate: false
+  xy: 2, 620
+  size: 785, 371
+  orig: 785, 371
+  offset: 0, 0
+  index: -1
+role_chouka_34
+  rotate: false
+  xy: 789, 321
+  size: 119, 670
+  orig: 119, 670
+  offset: 0, 0
+  index: -1
+role_chouka_35
+  rotate: false
+  xy: 2, 499
+  size: 546, 119
+  orig: 546, 119
+  offset: 0, 0
+  index: -1
+role_chouka_36
+  rotate: false
+  xy: 581, 389
+  size: 131, 150
+  orig: 131, 150
+  offset: 0, 0
+  index: -1
+role_chouka_4
+  rotate: false
+  xy: 428, 146
+  size: 214, 187
+  orig: 214, 187
+  offset: 0, 0
+  index: -1
+role_chouka_4a
+  rotate: false
+  xy: 770, 176
+  size: 133, 58
+  orig: 133, 58
+  offset: 0, 0
+  index: -1
+role_chouka_5
+  rotate: false
+  xy: 118, 335
+  size: 461, 162
+  orig: 461, 162
+  offset: 0, 0
+  index: -1
+role_chouka_6
+  rotate: false
+  xy: 2, 2
+  size: 114, 495
+  orig: 114, 495
+  offset: 0, 0
+  index: -1
+role_chouka_7
+  rotate: false
+  xy: 118, 3
+  size: 97, 22
+  orig: 97, 22
+  offset: 0, 0
+  index: -1
+role_chouka_8
+  rotate: false
+  xy: 910, 613
+  size: 63, 102
+  orig: 63, 102
+  offset: 0, 0
+  index: -1
+role_chouka_9
+  rotate: false
+  xy: 776, 116
+  size: 133, 58
+  orig: 133, 58
+  offset: 0, 0
+  index: -1
+role_shoua1
+  rotate: false
+  xy: 960, 316
+  size: 31, 44
+  orig: 31, 44
+  offset: 0, 0
+  index: -1
+role_shoua2
+  rotate: false
+  xy: 905, 177
+  size: 43, 39
+  orig: 43, 39
+  offset: 0, 0
+  index: -1
+role_shoua3
+  rotate: false
+  xy: 905, 218
+  size: 48, 39
+  orig: 48, 39
+  offset: 0, 0
+  index: -1
+role_shoua4
+  rotate: false
+  xy: 675, 2
+  size: 51, 32
+  orig: 51, 32
+  offset: 0, 0
+  index: -1
+role_shoua5
+  rotate: false
+  xy: 910, 429
+  size: 61, 80
+  orig: 61, 80
+  offset: 0, 0
+  index: -1

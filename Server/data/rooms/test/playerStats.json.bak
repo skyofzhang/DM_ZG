@@ -1,0 +1,18 @@
+{
+  "sim_015": {
+    "name": "陈秀英",
+    "avatarUrl": "https://api.dicebear.com/7.x/adventurer/png?seed=sim_015&size=128",
+    "totalScore": 1,
+    "wins": 0,
+    "matches": 0,
+    "lastActive": 1772793268662,
+    "weeklyScore": 1,
+    "monthlyScore": 1,
+    "weeklyWins": 0,
+    "monthlyWins": 0,
+    "currentStreak": 0,
+    "bestStreak": 0,
+    "lastResetWeek": "2026-W11",
+    "lastResetMonth": "2026-03"
+  }
+}

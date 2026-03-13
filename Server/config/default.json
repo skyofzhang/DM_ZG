@@ -1,0 +1,35 @@
+{
+  "server": {
+    "httpPort": 9001,
+    "wsPort": 9001,
+    "heartbeatInterval": 30000
+  },
+  "game": {
+    "matchDuration": 3600,
+    "countdownWarning": 30,
+    "maxCapybaraCount": 100
+  },
+  "room": {
+    "pauseTimeout": 1800000,
+    "cleanupInterval": 300000,
+    "maxRooms": 200
+  },
+  "camps": {
+    "left": {
+      "name": "香橙温泉",
+      "color": "#FF8C00",
+      "keywords": ["1", "111", "左", "香橙"]
+    },
+    "right": {
+      "name": "柚子温泉",
+      "color": "#ADFF2F",
+      "keywords": ["2", "222", "右", "柚子"]
+    }
+  },
+  "simulator": {
+    "joinInterval": 2000,
+    "giftInterval": 3000,
+    "joinProbability": 0.7,
+    "giftProbability": 0.5
+  }
+}

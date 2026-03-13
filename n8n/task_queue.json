@@ -1,0 +1,643 @@
+{
+  "version": "1.0",
+  "project": "卡皮巴拉整蛊冲冲冲",
+  "projectDir": "E:\\AIProject\\DM_ZG",
+  "designDir": "E:\\AIProject\\reverseEngineering\\doc\\design",
+  "tasks": [
+    {
+      "id": "S01",
+      "phase": "服务端基础重构",
+      "title": "GiftConfig.js 重写",
+      "file": "Server/src/GiftConfig.js",
+      "deps": [],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：S01\n文件：E:\\AIProject\\DM_ZG\\Server\\src\\GiftConfig.js\n\n要求：\n1. 完全替换现有文件内容\n2. 定义 GIFTS 对象，包含6个礼物：fairy_wand / ability_pill / donut / battery / love_blast / mystery_drop\n3. 每个礼物包含字段：id, name, price（抖币）, tier（1~6）, obstacleCount, collisionPenalty\n4. 数值严格按照：\n   - fairy_wand: price=0.1, tier=1, obstacleCount=1, collisionPenalty=1.5\n   - ability_pill: price=10, tier=2, obstacleCount=3, collisionPenalty=3.0\n   - donut: price=52, tier=3, obstacleCount=5, collisionPenalty=5.0\n   - battery: price=99, tier=4, obstacleCount=3, collisionPenalty=8.0\n   - love_blast: price=199, tier=5, obstacleCount=5, collisionPenalty=15.0\n   - mystery_drop: price=520, tier=6, obstacleCount=2, collisionPenalty=30.0\n5. 导出 getContributionValue(giftId, giftCount) 函数：返回 Math.round(gift.price * giftCount * 10)\n6. module.exports = { GIFTS, getContributionValue }\n\n注意：\n- 严格按要求实现，不要添加未要求的功能\n- 完成后告知 \"TASK COMPLETE: S01\"",
+      "validateFiles": ["Server/src/GiftConfig.js"],
+      "validateChecklist": [
+        "文件存在且可被 require()",
+        "GIFTS 对象包含6个礼物，字段名称和数值完全正确",
+        "getContributionValue 函数存在且逻辑正确：返回 Math.round(gift.price * giftCount * 10)",
+        "mystery_drop 的 collisionPenalty === 30.0",
+        "module.exports 导出 GIFTS 和 getContributionValue"
+      ]
+    },
+    {
+      "id": "S02",
+      "phase": "服务端基础重构",
+      "title": "GameEngine.js 完整重写",
+      "file": "Server/src/GameEngine.js",
+      "deps": ["S01"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：S02\n文件：E:\\AIProject\\DM_ZG\\Server\\src\\GameEngine.js\n\n要求：\n1. 移除所有拔河/速度计算逻辑（tanh, leftForce, rightForce 计算）\n2. 保留兼容字段（leftForce=0, rightForce=0, orangePos=0, heroBaseSpeed=5, heroCurrentSpeed=5）\n3. 实现以下状态变量：state/difficulty/matchDuration/remainingTime/_tickCounter/_tickInterval/heroDistance/heroSpeed/targetDistance/goalReached/obstacles[]/obstacleCounter/totalObstaclesSpawned/totalCollisions/_firstPositionReceived\n4. DIFFICULTY_CONFIG：easy(900s/500m/2.5decayRate), normal(1800s/1000m/2.0decayRate), hard(3600s/2000m/1.5decayRate)\n5. TIER_CONFIG：6档，含lifetime(ms)、name、collisionPenalty\n6. 实现方法：startGame(difficulty), resetToIdle(), _tick()每200ms, handleHeroPosition(data)含_firstPositionReceived逻辑, handleHeroCollision(data), spawnObstacle(tier,count,sponsorId,sponsorName,sponsorAvatar,giftName)在非running状态return, _clearExpiredObstacles(), _endGame(reason), getFullState()含decayRate字段, _broadcastGameState()\n7. handleHeroPosition防作弊：首次跳过增量检查，后续增量超6m则忽略\n8. _tick()：每5个tick=1秒倒计时，超时调用_endGame('timeout')\n\n注意：\n- 使用 ws 库广播（不是 socket.io）\n- 严格按要求实现\n- 完成后告知 \"TASK COMPLETE: S02\"",
+      "validateFiles": ["Server/src/GameEngine.js"],
+      "validateChecklist": [
+        "不存在 tanh、leftForce计算、rightForce计算相关代码",
+        "DIFFICULTY_CONFIG 三档数值正确（easy:900/500/2.5, normal:1800/1000/2.0, hard:3600/2000/1.5）",
+        "handleHeroPosition 存在 _firstPositionReceived 逻辑",
+        "spawnObstacle 在 state !== 'running' 时直接 return",
+        "getFullState() 返回包含 decayRate 字段",
+        "_tick() 使用 setInterval(fn, 200)（200ms间隔）",
+        "存在 goalReached 检测逻辑"
+      ]
+    },
+    {
+      "id": "S03",
+      "phase": "服务端基础重构",
+      "title": "PlayerManager.js 更新",
+      "file": "Server/src/PlayerManager.js",
+      "deps": [],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：S03\n文件：E:\\AIProject\\DM_ZG\\Server\\src\\PlayerManager.js\n\n要求：\n1. 保留现有玩家注册/查询逻辑\n2. 新增/修改方法：\n   - registerOrUpdatePlayer(secOpenId, nickname, avatarUrl)：若已存在则更新昵称/头像，否则新建\n   - addContribution(secOpenId, value)：增加贡献值\n   - clearSessionData()：清空所有玩家的本局数据（contribution=0, giftCount=0, barrageCount=0）\n   - buildRunSettlementData(reason, finalDistance, difficulty, actualDuration, totalObstacles, totalCollisions)：\n     * 按contribution降序排列\n     * 计算scorePool = 所有贡献值之和\n     * mvp = 第一名\n     * rankings = 前50名\n     * scoreDistribution：按比例[0.30, 0.25, 0.20, 0.12, 0.08, 0.05]分配给前6名\n     * 返回完整结算对象\n3. module.exports = PlayerManager\n\n注意：\n- 完成后告知 \"TASK COMPLETE: S03\"",
+      "validateFiles": ["Server/src/PlayerManager.js"],
+      "validateChecklist": [
+        "clearSessionData() 方法存在",
+        "buildRunSettlementData() 接受6个参数",
+        "buildRunSettlementData() 返回包含 reason/finalDistance/difficulty/actualDuration/totalObstacles/totalCollisions/mvp/rankings/scorePool/scoreDistribution 字段",
+        "积分分配比例数组 [0.30, 0.25, 0.20, 0.12, 0.08, 0.05] 存在",
+        "rankings 截取前50名"
+      ]
+    },
+    {
+      "id": "S04",
+      "phase": "服务端基础重构",
+      "title": "Room.js 完整改造",
+      "file": "Server/src/Room.js",
+      "deps": ["S01", "S02", "S03"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：S04\n文件：E:\\AIProject\\DM_ZG\\Server\\src\\Room.js\n\n要求：\n1. 保留现有 WebSocket 连接管理和 DouyinAPI 事件接收框架\n2. 新增属性：_commentThrottleMap(Map), _connectedClients(Map), _disconnectTimers(Map), _isHostConnected=true, hostId\n3. handleClientMessage(ws, playerId, message) 处理：start_game（仅hostId）, reset_game（仅hostId，清空_commentThrottleMap）, hero_position, hero_collision, rejoin_game, join_room\n4. processGift(secOpenId, giftId, giftCount, nickname, avatarUrl)：\n   - 第一行：state !== 'running' 时直接 return\n   - 查GIFTS配置，调用registerOrUpdatePlayer和addContribution\n   - 广播gift_received\n   - 循环giftCount次调用gameEngine.spawnObstacle()\n5. handleDouyinComment(secOpenId, nickname, avatarUrl, content)：\n   - state !== 'running' 时直接 return\n   - 节流检查（5秒冷却），关键词：['冲','666','6','哈哈哈','哈哈','跑！','快跑']\n   - 触发spawnObstacle(1, 1, ...)\n   - 广播barrage_obstacle消息\n6. _handleRejoin(ws, playerId, data)：清除断线定时器，重新注册ws，发送getFullState()给重连ws\n7. handleDisconnect(ws)：若hostId断线，60秒后调用gameEngine._endGame('disconnect')\n\n注意：\n- 完成后告知 \"TASK COMPLETE: S04\"",
+      "validateFiles": ["Server/src/Room.js"],
+      "validateChecklist": [
+        "processGift 第一行有 state !== 'running' 的 return",
+        "handleDouyinComment 有节流检查，关键词数组包含'冲'",
+        "handleClientMessage 处理 reset_game 并清空 _commentThrottleMap",
+        "_handleRejoin 存在且清除断线定时器",
+        "handleDisconnect 存在60秒定时器逻辑（setTimeout 60000）"
+      ]
+    },
+    {
+      "id": "S05",
+      "phase": "服务端基础重构",
+      "title": "BarrageSimulator.js 更新",
+      "file": "Server/src/BarrageSimulator.js",
+      "deps": ["S01"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：S05\n文件：E:\\AIProject\\DM_ZG\\Server\\src\\BarrageSimulator.js\n\n要求：\n1. 保留现有模拟器框架\n2. 更新 defaultMode()：每1~3秒随机发弹幕评论（关键词随机），每15~45秒随机发礼物（随机tier，1~3个）\n3. 新增 showcaseMode()：每3秒从tier1开始依次触发到tier6，循环\n4. 新增 stressMode()：每500ms发一次礼物，压测性能\n5. 模拟器调用 room.processGift() 和 room.handleDouyinComment()（不直接广播）\n\n注意：\n- 完成后告知 \"TASK COMPLETE: S05\"",
+      "validateFiles": ["Server/src/BarrageSimulator.js"],
+      "validateChecklist": [
+        "三种模式函数存在：defaultMode、showcaseMode、stressMode",
+        "defaultMode 有弹幕+礼物两种模拟",
+        "showcaseMode 按tier1~6顺序触发",
+        "stressMode 使用 setInterval 500ms"
+      ]
+    },
+    {
+      "id": "S06",
+      "phase": "服务端基础重构",
+      "title": "服务端入口 index.js 检查与更新",
+      "file": "Server/src/index.js",
+      "deps": [],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：S06\n文件：E:\\AIProject\\DM_ZG\\Server\\src\\index.js\n\n要求：\n1. Express 服务器，监听端口8081（可通过 PORT 环境变量覆盖）\n2. WebSocket 服务器挂载在同一端口\n3. 导入并实例化 RoomManager\n4. WebSocket 连接时：解析 URL 参数中的 roomId（默认'default'），转发给对应 Room\n5. HTTP GET /health 返回 { status: 'ok', rooms: roomCount }\n6. 错误处理：WebSocket 错误不崩溃进程（ws error 事件处理）\n\n注意：\n- 完成后告知 \"TASK COMPLETE: S06\"",
+      "validateFiles": ["Server/src/index.js"],
+      "validateChecklist": [
+        "端口8081（或使用 process.env.PORT || 8081）",
+        "GET /health 接口存在，返回 status 和 rooms",
+        "WebSocket 错误有 try-catch 或 error 事件处理"
+      ]
+    },
+    {
+      "id": "S07",
+      "phase": "服务端集成验证",
+      "title": "服务端联调测试脚本",
+      "file": "Server/test/test_basic.js",
+      "deps": ["S01", "S02", "S03", "S04", "S05", "S06"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：S07\n文件：E:\\AIProject\\DM_ZG\\Server\\test\\test_basic.js\n\n要求：\n创建一个可用 node test/test_basic.js 执行的测试脚本：\n1. 建立 WebSocket 连接到 ws://localhost:8081\n2. 发送 join_room → 验证收到 game_state\n3. 发送 start_game(difficulty='easy') → 验证收到 game_state(state='running')\n4. 等待2秒，验证收到至少5个 run_update\n5. 发送5个 hero_position（距离递增：0,10,20,30,40）\n6. 发送 hero_collision\n7. 等待200ms → 验证仍收到 run_update（游戏未因collision结束）\n8. 发送 reset_game → 验证收到 game_state(state='idle')\n9. 所有步骤 PASS 则打印 \"ALL TESTS PASSED\"，否则打印具体失败原因\n\n注意：\n- 完成后告知 \"TASK COMPLETE: S07\"",
+      "validateFiles": ["Server/test/test_basic.js"],
+      "validateChecklist": [
+        "文件存在",
+        "包含 join_room/start_game/hero_position/reset_game 四个测试步骤",
+        "最终输出包含 'ALL TESTS PASSED' 或 FAIL 字样",
+        "脚本可用 node 直接执行（不依赖额外测试框架）"
+      ]
+    },
+    {
+      "id": "U01",
+      "phase": "Unity 消息协议层",
+      "title": "MessageProtocol.cs 完整更新",
+      "file": "Assets/Scripts/Core/MessageProtocol.cs",
+      "deps": [],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U01\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\Core\\MessageProtocol.cs\n\n要求：\n在现有文件基础上追加以下 [Serializable] 结构体（保留现有结构体）：\n\n- RunUpdateData { float remainingTime; int obstacleCount; int totalObstaclesSpawned; float heroDistance; float heroSpeed; float targetDistance; bool goalReached; }\n- GoalReachedData { float distance; float remainingTime; }\n- ObstacleSpawnedData { string obstacleId; int tier; int count; string obstacleName; string sponsorName; string sponsorAvatar; string giftName; float collisionPenalty; }\n- BarrageObstacleData { string playerName; string avatarUrl; string keyword; }\n- RunEndedData { string reason; float finalDistance; string difficulty; int actualDuration; int totalObstacles; int totalCollisions; RunMVPData mvp; RunRankEntry[] rankings; float scorePool; ScoreDistributionEntry[] scoreDistribution; }\n- RunMVPData { string playerName; string avatarUrl; float contribution; }\n- RunRankEntry { int rank; string playerName; string avatarUrl; float contribution; }\n- ScoreDistributionEntry { int rank; string playerName; float contribution; int coins; }\n- RunGameStateData { string state; float heroDistance; float heroSpeed; float remainingTime; string difficulty; float decayRate; float minSpeed; int obstacleCount; float targetDistance; bool goalReached; float leftForce; float rightForce; float orangePos; }\n- HeroPositionData { float distance; float posX; float speed; }\n- HeroCollisionData { string obstacleId; int count; float penaltyApplied; }\n- RejoinGameData { string roomId; }\n- CountdownData { float remainingTime; }\n- MessageWrapper { string type; }\n\n所有结构体都需要 [System.Serializable] 特性。\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U01\"",
+      "validateFiles": ["Assets/Scripts/Core/MessageProtocol.cs"],
+      "validateChecklist": [
+        "文件包含 RunUpdateData 且含 goalReached 字段（bool）",
+        "RunGameStateData 包含 decayRate 和 minSpeed 字段",
+        "RunEndedData 包含 totalCollisions 字段",
+        "ObstacleSpawnedData 包含 collisionPenalty 字段（float）",
+        "所有新增结构体均有 [System.Serializable] 特性",
+        "HeroPositionData、HeroCollisionData、RejoinGameData 存在"
+      ]
+    },
+    {
+      "id": "U02",
+      "phase": "Unity 消息协议层",
+      "title": "GameConfig.cs 创建（ScriptableObject）",
+      "file": "Assets/Scripts/Config/GameConfig.cs",
+      "deps": [],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U02\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\Config\\GameConfig.cs\n\n要求：\n1. [CreateAssetMenu(fileName = \"GameConfig\", menuName = \"Config/GameConfig\")]\n2. 继承 ScriptableObject\n3. 字段分组：\n   [Header(\"主角参数\")]：baseMaxSpeed=8f, lateralMaxSpeed=6f, backwardMaxSpeed=3f, acceleration=15f, deceleration=10f, jumpForce=8f, gravity=-20f, trackHalfWidth=5.5f, positionReportInterval=0.5f, maxPositionIncrement=6f\n   [Header(\"生成参数\")]：spawnAheadDistance=18f, overshootReturnDist=5f\n   [Header(\"难度参数\")]：easy, normal, hard（类型为DifficultyParams）\n   [Header(\"障碍物参数\")]：tierParams（ObstacleParams[]，长度6）\n4. 内嵌结构体 DifficultyParams { int duration; float targetDistance; float decayRate; float minSpeed; }\n5. 内嵌结构体 ObstacleParams { string name; float collisionPenalty; float colliderWidth; float moveSpeed; float lifetime; int prewarmCount; }\n6. 方法 GetDifficultyParams(string difficulty) 返回对应的 DifficultyParams\n7. 默认值：\n   - easy: duration=900, targetDistance=500, decayRate=2.5f, minSpeed=0.5f\n   - normal: duration=1800, targetDistance=1000, decayRate=2.0f, minSpeed=0.3f\n   - hard: duration=3600, targetDistance=2000, decayRate=1.5f, minSpeed=0.2f\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U02\"",
+      "validateFiles": ["Assets/Scripts/Config/GameConfig.cs"],
+      "validateChecklist": [
+        "继承 ScriptableObject",
+        "有 [CreateAssetMenu] 特性",
+        "三个难度参数数值正确（easy:900/500/2.5/0.5, normal:1800/1000/2.0/0.3, hard:3600/2000/1.5/0.2）",
+        "GetDifficultyParams() 方法存在且处理 easy/normal/hard 三种难度",
+        "DifficultyParams 和 ObstacleParams 内嵌结构体存在"
+      ]
+    },
+    {
+      "id": "U03",
+      "phase": "Unity 消息协议层",
+      "title": "NetworkManager.cs 扩展",
+      "file": "Assets/Scripts/Core/NetworkManager.cs",
+      "deps": ["U01"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U03\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\Core\\NetworkManager.cs\n\n要求（在现有文件基础上追加）：\n1. 新增字段：private string _roomId = \"default\"; private Coroutine _reconnectCoroutine; private const int MAX_RECONNECT_ATTEMPTS = 30; private const float RECONNECT_INTERVAL = 2f; private bool _isReconnecting = false;\n2. 新增方法（使用字符串插值，禁止 JsonUtility.ToJson(new {...})）：\n   - public void SendHeroPosition(float distance, float posX, float speed)\n     json = $\"{{\\\"type\\\":\\\"hero_position\\\",\\\"data\\\":{{\\\"distance\\\":{distance:F1},\\\"posX\\\":{posX:F2},\\\"speed\\\":{speed:F2}}}}}\"\n   - public void SendHeroCollision(string obstacleId, int count, float penaltyApplied)\n     json = $\"{{\\\"type\\\":\\\"hero_collision\\\",\\\"data\\\":{{\\\"obstacleId\\\":\\\"{obstacleId}\\\",\\\"count\\\":{count},\\\"penaltyApplied\\\":{penaltyApplied:F2}}}}}\"\n   - public void SendRejoinGame(string roomId)\n     json = $\"{{\\\"type\\\":\\\"rejoin_game\\\",\\\"data\\\":{{\\\"roomId\\\":\\\"{roomId}\\\"}}}}\"\n   - public void SendResetGame()\n     json = \"{\\\"type\\\":\\\"reset_game\\\",\\\"data\\\":{}}\"\n3. WebSocket 断线事件中：若 !_isReconnecting，调用 UIManager.Instance?.ShowReconnecting(0, MAX_RECONNECT_ATTEMPTS)；启动重连协程\n4. ReconnectCoroutine()：每 RECONNECT_INTERVAL 秒重试，最多 MAX_RECONNECT_ATTEMPTS 次，成功后调用 SendRejoinGame(_roomId) 和 UIManager.Instance?.HideReconnecting()，全部失败后调用 UIManager.Instance?.ShowConnectionFailed()；所有UIManager调用用?.空条件运算符\n\n注意：\n- 不要使用 JsonUtility.ToJson(new {}) 匿名对象\n- 完成后告知 \"TASK COMPLETE: U03\"",
+      "validateFiles": ["Assets/Scripts/Core/NetworkManager.cs"],
+      "validateChecklist": [
+        "SendHeroPosition 使用字符串插值（含 F1/F2 格式化）",
+        "SendHeroCollision 方法存在",
+        "SendRejoinGame 方法存在",
+        "SendResetGame 方法存在",
+        "ReconnectCoroutine 存在，且最大重试次数为 MAX_RECONNECT_ATTEMPTS（30）",
+        "不存在 JsonUtility.ToJson(new { 匿名对象写法（用字符串搜索确认）",
+        "所有 UIManager 调用使用 ?. 空条件运算符"
+      ]
+    },
+    {
+      "id": "U04",
+      "phase": "Unity 消息协议层",
+      "title": "GameManager.cs 扩展",
+      "file": "Assets/Scripts/Core/GameManager.cs",
+      "deps": ["U01", "U03"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U04\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\Core\\GameManager.cs\n\n要求（在现有文件基础上扩展）：\n1. 新增公共事件（public static event Action<T>）：\n   OnRunUpdate(RunUpdateData), OnObstacleSpawned(ObstacleSpawnedData), OnRunEnded(RunEndedData), OnBarrageObstacle(BarrageObstacleData), OnGoalReached(GoalReachedData), OnCountdown(CountdownData)\n2. 新增属性：\n   public HeroController Hero { get; private set; }\n   public bool IsRunning => currentState == GameState.Running（或等效实现）\n3. Start() 中初始化：\n   Hero = FindObjectOfType<HeroController>();\n   ObstacleManager.Instance?.Initialize(Hero != null ? Hero.transform : null);\n4. HandleMessage() 新增 case：\n   \"run_update\" → ParseData<RunUpdateData> → 触发 OnRunUpdate\n   \"obstacle_spawned\" → ParseData<ObstacleSpawnedData> → 触发 OnObstacleSpawned\n   \"barrage_obstacle\" → ParseData<BarrageObstacleData> → 触发 OnBarrageObstacle\n   \"goal_reached\" → ParseData<GoalReachedData> → 触发 OnGoalReached\n   \"game_ended\" → ParseData<RunEndedData> → 触发 OnRunEnded → 状态机到Settlement\n   \"countdown\" → ParseData<CountdownData> → 触发 OnCountdown\n   \"game_state\" → HandleGameState(ParseData<RunGameStateData>)\n5. HandleGameState(RunGameStateData data)：state==\"running\"时调用 Hero?.SetDifficultyParams(data.decayRate, data.minSpeed)\n6. RequestStartGame(string difficulty)：发送 start_game 消息（字符串插值）\n7. 实现 ParseData<T> 方法（手动截取data子字符串）：\n   int start = json.IndexOf(\"\\\"data\\\":\");\n   找到{，遍历计算括号深度找到匹配的}，截取子串，JsonUtility.FromJson<T>，try-catch返回new T()\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U04\"",
+      "validateFiles": ["Assets/Scripts/Core/GameManager.cs"],
+      "validateChecklist": [
+        "六个新增事件均存在：OnRunUpdate/OnObstacleSpawned/OnRunEnded/OnBarrageObstacle/OnGoalReached/OnCountdown",
+        "IsRunning 属性存在",
+        "Hero 属性（HeroController类型）存在",
+        "HandleMessage 包含 run_update/obstacle_spawned/game_ended/game_state 这几个 case",
+        "HandleGameState 存在，内部调用 Hero?.SetDifficultyParams",
+        "ParseData<T> 方法存在且有 try-catch"
+      ]
+    },
+    {
+      "id": "U05",
+      "phase": "Unity 游戏系统",
+      "title": "HeroController.cs 创建",
+      "file": "Assets/Scripts/Systems/HeroController.cs",
+      "deps": ["U04"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U05\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\Systems\\HeroController.cs\n\n要求（全新文件）：\n1. 字段：[SerializeField] LayerMask groundLayer; Rigidbody _rb; Animator _animator; float _baseMaxSpeed=8f; float _lateralMaxSpeed=6f; float _backwardMaxSpeed=3f; float _acceleration=15f; float _jumpForce=8f; float _speedPenalty=0f; float _decayRate=2f; float _minSpeed=0.3f; bool _isGrounded=false; float _totalDistance=0f; float _reportTimer=0f; const float REPORT_INTERVAL=0.5f; const float TRACK_HALF_WIDTH=5.5f; float _moveH,_moveV,_effectiveMax;\n\n2. 属性：\n   public float TotalDistance => _totalDistance;\n   public float CurrentSpeed => _rb.velocity.magnitude;\n   public float ForwardSpeed => Vector3.Dot(_rb.velocity, transform.forward);\n   public float ForwardSpeedPositive => _moveV > 0 ? _moveV * Mathf.Max(_minSpeed, _baseMaxSpeed - _speedPenalty) : 0f;  // 基于键盘输入，不从Rigidbody读\n   public float SpeedRatio => Mathf.Clamp01((_baseMaxSpeed - _speedPenalty) / _baseMaxSpeed);\n\n3. public static event Action<float> OnDistanceUpdated;\n\n4. Awake()：获取 Rigidbody, Animator 引用\n\n5. Update()：\n   - 仅 GameManager.Instance.IsRunning 时执行\n   - Raycast落地检测：Physics.Raycast(transform.position + Vector3.up * 0.05f, Vector3.down, 0.15f, groundLayer)\n   - speedPenalty衰减：_speedPenalty = Mathf.Max(0, _speedPenalty - _decayRate * dt)\n   - 读取输入：Input.GetAxisRaw(\"Horizontal\"), Input.GetAxisRaw(\"Vertical\")\n   - 空格跳跃：_isGrounded时 _rb.AddForce(Vector3.up * _jumpForce, ForceMode.Impulse)\n   - 距离统计：_totalDistance += Mathf.Max(0, ForwardSpeedPositive * dt); 触发 OnDistanceUpdated\n   - 跑道边界：transform.position.x超出±TRACK_HALF_WIDTH时 MovePosition修正\n   - 上报计时：累加_reportTimer，>=REPORT_INTERVAL时调用ReportPosition()\n\n6. FixedUpdate()：\n   - effectiveForwardMax = Mathf.Max(_minSpeed, _baseMaxSpeed - _speedPenalty)\n   - targetVel.x = _moveH * _lateralMaxSpeed（横向不受惩罚）\n   - targetVel.z = 0  // 关键！世界向后流策略\n   - targetVel.y = _rb.velocity.y\n   - Lerp插值到targetVel\n\n7. OnTriggerEnter(Collider other)：\n   - 获取ObstacleUnitController，若null或HasCollided则return\n   - 调用obs.OnHitHero()\n   - _speedPenalty += obs.CollisionPenalty\n   - _animator?.SetTrigger(\"Impact\")\n   - CameraShake.Instance?.Shake(0.3f, 0.2f)\n   - NetworkManager.Instance.SendHeroCollision(obs.ObstacleId, 1, obs.CollisionPenalty)\n\n8. ReportPosition()：NetworkManager.Instance.SendHeroPosition(_totalDistance, transform.position.x, ForwardSpeedPositive)\n\n9. SetDifficultyParams(float decayRate, float minSpeed)：设置 _decayRate, _minSpeed\n\n10. ResetForNewGame(float decayRate, float minSpeed)：重置_speedPenalty=0, _totalDistance=0, _rb.velocity=Vector3.zero\n\n11. ForceSetDistance(float dist)：_totalDistance = dist\n\n注意：\n- FixedUpdate中 targetVel.z 必须 = 0\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U05\"",
+      "validateFiles": ["Assets/Scripts/Systems/HeroController.cs"],
+      "validateChecklist": [
+        "Physics.Raycast 落地检测存在（向下0.15m，使用groundLayer）",
+        "FixedUpdate 中 targetVel.z = 0（世界向后流策略）",
+        "FixedUpdate 中横向速度使用 _lateralMaxSpeed（不受speedPenalty影响）",
+        "OnTriggerEnter 检查 obs.HasCollided",
+        "ReportPosition 调用 NetworkManager.Instance.SendHeroPosition",
+        "SetDifficultyParams 和 ResetForNewGame 方法存在",
+        "OnDistanceUpdated 事件在Update中触发",
+        "ForwardSpeedPositive 属性基于 _moveV 计算（不从 Rigidbody 读）"
+      ]
+    },
+    {
+      "id": "U06",
+      "phase": "Unity 游戏系统",
+      "title": "ObstacleUnitController.cs 创建",
+      "file": "Assets/Scripts/Entity/ObstacleUnitController.cs",
+      "deps": ["U04"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U06\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\Entity\\ObstacleUnitController.cs\n\n要求（全新文件）：\n1. 公共属性（auto-property）：string ObstacleId; int Tier; float CollisionPenalty; bool HasCollided;\n2. 私有字段：Vector3 _targetPos; float _moveSpeed; float _lifetime; float _timer; [SerializeField] TextMeshPro _sponsorLabel; [SerializeField] Animator _animator;\n3. static readonly float[] MOVE_SPEEDS = { 0, 8, 7, 9, 6, 8, 7 }（index 0~6，index=tier）\n4. Initialize(string obstacleId, int tier, float collisionPenalty, string sponsorName, string sponsorAvatar, Vector3 heroPos)：\n   - 设置所有属性，HasCollided=false，_timer=0\n   - _targetPos = heroPos\n   - _moveSpeed = MOVE_SPEEDS[tier]\n   - _lifetime = GetLifetime(tier)\n   - _sponsorLabel?.text = sponsorName\n   - transform.LookAt(_targetPos) 朝向目标\n5. Update()：\n   - _timer += Time.deltaTime\n   - if HasCollided return\n   - 朝_targetPos移动：dist>0.5f时朝目标移动，否则沿forward继续\n   - overshoot检测：超过目标点5m时 ReturnToPool()\n   - lifetime超时：ReturnToPool()\n6. OnHitHero()：if HasCollided return; HasCollided=true; _animator?.SetTrigger(\"Hit\"); StartCoroutine(ReturnAfterDelay(1f))\n7. ReturnToPool()：ObstacleManager.Instance.ReturnToPool(Tier, gameObject)\n8. GetLifetime(int tier)：返回 new float[]{0,6,10,12,15,20,25}[tier]\n\n注意：\n- using TMPro;\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U06\"",
+      "validateFiles": ["Assets/Scripts/Entity/ObstacleUnitController.cs"],
+      "validateChecklist": [
+        "HasCollided 为 public bool 属性，Initialize 中设为 false",
+        "OnHitHero 先 if (HasCollided) return，再设为 true",
+        "Update 中有 overshoot 检测（超过目标点5m回池）",
+        "MOVE_SPEEDS 数组长度为7（index 0~6）",
+        "GetLifetime 返回 {0,6,10,12,15,20,25}[tier]"
+      ]
+    },
+    {
+      "id": "U07",
+      "phase": "Unity 游戏系统",
+      "title": "ObstacleManager.cs 创建",
+      "file": "Assets/Scripts/Systems/ObstacleManager.cs",
+      "deps": ["U04", "U06"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U07\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\Systems\\ObstacleManager.cs\n\n要求（全新文件）：\n1. Singleton：public static ObstacleManager Instance\n2. 字段：[SerializeField] GameObject[] tierPrefabs（6个，Inspector绑定）; [SerializeField] Transform trackRoot; [SerializeField] float spawnAheadDistance=18f; private Transform _heroTransform; private Dictionary<int, Queue<GameObject>> _pools;\n3. Awake()：设置Instance；初始化_pools；预热：tier1=5,tier2=3,tier3=3,tier4=2,tier5=2,tier6=1；预热时 SetParent(null)+SetActive(false)；订阅 GameManager.OnObstacleSpawned += SpawnObstacles\n4. OnDestroy()：取消订阅\n5. Initialize(Transform heroTransform)：设置 _heroTransform\n6. SpawnObstacles(ObstacleSpawnedData data)：GetXPositions(data.tier, data.count)得到X坐标数组，循环调用SpawnOne()\n7. SpawnOne(ObstacleSpawnedData data, float offsetX)：\n   - GetFromPool(data.tier)\n   - go.transform.SetParent(trackRoot, worldPositionStays: false)  // 关键！\n   - 设置世界坐标 position（主角位置前方spawnAheadDistance，偏移offsetX）\n   - go.SetActive(true)\n   - 调用ObstacleUnitController.Initialize(...)\n8. GetXPositions(int tier, int count)：\n   - tier1: count个随机[-4,+4]\n   - tier2: [-4f, 0f, 4f]\n   - tier3: [-5f, -2.5f, 0f, 2.5f, 5f]\n   - tier4: count个随机[-2,+2]\n   - tier5: [-5f, -2.5f, 0f, 2.5f, 5f]\n   - tier6: [-3f, 3f]\n9. GetFromPool(int tier)：有则Dequeue，无则Instantiate\n10. ReturnToPool(int tier, GameObject go)：go.SetActive(false); go.transform.SetParent(null); Enqueue\n\n注意：\n- SetParent(trackRoot)用于生成，SetParent(null)用于回池\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U07\"",
+      "validateFiles": ["Assets/Scripts/Systems/ObstacleManager.cs"],
+      "validateChecklist": [
+        "SpawnOne 中有 SetParent(trackRoot) 调用",
+        "ReturnToPool 中有 SetParent(null) 调用",
+        "Awake 中预热数量：tier1=5, tier2=3, tier3=3, tier4=2, tier5=2, tier6=1",
+        "GetXPositions tier6 返回 [-3f, 3f]",
+        "订阅 GameManager.OnObstacleSpawned",
+        "OnDestroy 取消订阅"
+      ]
+    },
+    {
+      "id": "U08",
+      "phase": "Unity 游戏系统",
+      "title": "TrackManager.cs 创建",
+      "file": "Assets/Scripts/Systems/TrackManager.cs",
+      "deps": ["U05"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U08\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\Systems\\TrackManager.cs\n\n要求（全新文件）：\n1. 字段：[SerializeField] GameObject trackSegmentPrefab; [SerializeField] float segmentLength=20f; [SerializeField] int visibleSegments=8; List<GameObject> _activeSegments; HeroController _hero; float _worldOffset=0f;\n2. Start()：FindObjectOfType<HeroController>()获取_hero；初始化8个跑道段，Z从0到(visibleSegments-1)*segmentLength\n3. Update()：\n   - if !GameManager.Instance.IsRunning return\n   - float speed = _hero.ForwardSpeedPositive  // 关键！不用CurrentSpeed\n   - _worldOffset += speed * dt\n   - 所有段 position += Vector3.back * speed * dt\n   - RecycleSegments()\n4. RecycleSegments()：超出主角后方40m的段，计算新Z=当前最大Z+segmentLength，移到前方，调用UpdateDistanceMarker()\n5. UpdateDistanceMarker(GameObject seg)：获取TextMeshPro子组件，文字=$\"{Mathf.RoundToInt(_worldOffset + seg.transform.position.z) / 10 * 10}m\"\n\n注意：\n- Update使用 _hero.ForwardSpeedPositive（绝对不能用 CurrentSpeed 或 velocity.magnitude）\n- using TMPro;\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U08\"",
+      "validateFiles": ["Assets/Scripts/Systems/TrackManager.cs"],
+      "validateChecklist": [
+        "Update 中使用 _hero.ForwardSpeedPositive（不是 CurrentSpeed 或 velocity.magnitude）",
+        "RecycleSegments 中超出后方40m的段移动到前方",
+        "初始化 visibleSegments=8 个跑道段",
+        "if !GameManager.Instance.IsRunning return 存在"
+      ]
+    },
+    {
+      "id": "U09",
+      "phase": "Unity 游戏系统",
+      "title": "Billboard.cs 创建",
+      "file": "Assets/Scripts/Utils/Billboard.cs",
+      "deps": [],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U09\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\Utils\\Billboard.cs\n\n要求：\n```csharp\npublic class Billboard : MonoBehaviour {\n    void LateUpdate() {\n        if (Camera.main == null) return;\n        transform.LookAt(Camera.main.transform);\n        transform.Rotate(0, 180, 0);\n    }\n}\n```\n\n注意：\n- 使用 LateUpdate 不是 Update\n- 完成后告知 \"TASK COMPLETE: U09\"",
+      "validateFiles": ["Assets/Scripts/Utils/Billboard.cs"],
+      "validateChecklist": [
+        "使用 LateUpdate（不是 Update）",
+        "有 Camera.main == null 检查"
+      ]
+    },
+    {
+      "id": "U10",
+      "phase": "Unity 游戏系统",
+      "title": "CameraFollow.cs 创建",
+      "file": "Assets/Scripts/Systems/CameraFollow.cs",
+      "deps": ["U05"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U10\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\Systems\\CameraFollow.cs\n\n要求：\n1. 字段：[SerializeField] Transform target; [SerializeField] float smoothTime=0.2f; [SerializeField] float fixedY=3f; [SerializeField] float fixedZ=-6f; private float _velX;\n2. LateUpdate()：\n   - if target == null return\n   - float targetX = Mathf.SmoothDamp(transform.position.x, target.position.x, ref _velX, smoothTime)\n   - transform.position = new Vector3(targetX, fixedY, fixedZ)  // Y轴固定不跟跳跃，Z轴固定\n3. public void Shake(float intensity, float duration)：委托给 CameraShake 组件（GetComponent<CameraShake>()?.Shake(intensity, duration)）\n\n注意：\n- LateUpdate中Y轴固定（不等于target.position.y）\n- Z轴也固定为 fixedZ\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U10\"",
+      "validateFiles": ["Assets/Scripts/Systems/CameraFollow.cs"],
+      "validateChecklist": [
+        "LateUpdate 中 Y 轴固定（使用 fixedY，不等于 target.position.y）",
+        "Z 轴固定（使用 fixedZ）",
+        "使用 SmoothDamp 跟随 X 轴",
+        "target == null 检查存在"
+      ]
+    },
+    {
+      "id": "U11",
+      "phase": "Unity UI 系统",
+      "title": "UIManager.cs 创建/更新",
+      "file": "Assets/Scripts/UI/UIManager.cs",
+      "deps": ["U04"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U11\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\UI\\UIManager.cs\n\n要求：\n1. Singleton：public static UIManager Instance\n2. [SerializeField] GameObject：mainMenuPanel, difficultySelectPanel, countdownPanel, gameUIPanel, goalReachedPanel, announcementPanel, settlementPanel, reconnectingOverlay, connectionFailedPanel\n3. [SerializeField] GameObject giftNotificationUI（复用现有）\n4. 方法：ShowMainMenu(), ShowDifficultySelect(), ShowGameUI(), HideGameUI(), ShowReconnecting(int attempt, int max)（显示overlay，更新文字），HideReconnecting()（淡出后SetActive(false)），ShowConnectionFailed()\n5. Start()订阅：GameManager.OnRunUpdate, GameManager.OnRunEnded 等驱动界面切换\n6. 响应 game_state：idle→ShowDifficultySelect, running→ShowGameUI, settlement→显示结算流程\n7. 辅助方法 HideAll()：隐藏所有面板\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U11\"",
+      "validateFiles": ["Assets/Scripts/UI/UIManager.cs"],
+      "validateChecklist": [
+        "Singleton 模式存在（Instance 属性）",
+        "ShowReconnecting(int attempt, int max) 方法存在",
+        "HideReconnecting() 方法存在",
+        "ShowConnectionFailed() 方法存在",
+        "订阅 GameManager 事件（至少 OnRunEnded）"
+      ]
+    },
+    {
+      "id": "U12",
+      "phase": "Unity UI 系统",
+      "title": "TopBarUI.cs 重构",
+      "file": "Assets/Scripts/UI/TopBarUI.cs",
+      "deps": ["U04", "U05"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求修改代码：\n\n任务ID：U12\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\UI\\TopBarUI.cs\n\n要求（修改现有文件，删除拔河相关，改为跑酷）：\n1. 删除：leftForceText, rightForceText, ForceSystem相关订阅\n2. 新增[SerializeField]：heroDistanceText(TMP_Text), distToGoalText(TMP_Text), timerText(TMP_Text), leftProgressBar(Image), rightProgressBar(Image), obstacleCountText(TMP_Text/可null), goalReachedBadge(GameObject/可null)\n3. 私有字段：float _heroDistance, float _targetDistance\n4. Start()订阅：GameManager.OnRunUpdate+=HandleRunUpdate; HeroController.OnDistanceUpdated+=HandleDistanceUpdated; GameManager.OnGoalReached+=HandleGoalReached\n5. HandleRunUpdate(RunUpdateData data)：更新倒计时MM:SS格式；最后60秒timerText.color=Color.red；_targetDistance=data.targetDistance；调用UpdateBars()\n6. HandleDistanceUpdated(float distance)：_heroDistance=distance; heroDistanceText.text=$\"{distance:F1}m\"; 调用UpdateBars()\n7. UpdateBars()：distToGoal=Max(0,_targetDistance-_heroDistance); distToGoalText.text=$\"{distToGoal:F0}m\"; leftProgressBar.fillAmount=Clamp01(_heroDistance/_targetDistance); rightProgressBar.fillAmount=Clamp01(distToGoal/_targetDistance)\n8. HandleGoalReached(GoalReachedData data)：goalReachedBadge?.SetActive(true)\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U12\"",
+      "validateFiles": ["Assets/Scripts/UI/TopBarUI.cs"],
+      "validateChecklist": [
+        "订阅 HeroController.OnDistanceUpdated",
+        "HandleDistanceUpdated 方法存在",
+        "UpdateBars 更新 leftProgressBar 和 rightProgressBar 的 fillAmount",
+        "最后60秒变红色逻辑（remainingTime < 60 → Color.red）",
+        "不存在 leftForceText 或 rightForceText 字段"
+      ]
+    },
+    {
+      "id": "U13",
+      "phase": "Unity UI 系统",
+      "title": "CountdownPanel.cs 创建",
+      "file": "Assets/Scripts/UI/CountdownPanel.cs",
+      "deps": ["U04"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U13\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\UI\\CountdownPanel.cs\n\n要求：\n1. [SerializeField] TMP_Text countText; [SerializeField] CanvasGroup canvasGroup;\n2. public event Action OnCountdownComplete\n3. Start()订阅 GameManager.OnCountdown\n4. StartCountdown()：调用ShowCount(3)\n5. ShowCount(int number)：\n   - 文字：number>0 ? number.ToString() : \"GO!\"\n   - 颜色：number>0 ? white : yellow\n   - localScale = Vector3.one * 2f\n   - 动画（优先DOTween，无则协程）：缩放到1f(0.3s,OutBack) → 等待0.5s → 淡出(0.2s)\n   - 完成后：若number>0则ShowCount(number-1)，否则触发OnCountdownComplete\n6. 显示时 canvasGroup.alpha=1\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U13\"",
+      "validateFiles": ["Assets/Scripts/UI/CountdownPanel.cs"],
+      "validateChecklist": [
+        "ShowCount 方法存在",
+        "OnCountdownComplete 事件存在",
+        "使用 DOTween 或协程实现动画（不是直接 SetActive）",
+        "Start 中订阅 GameManager.OnCountdown"
+      ]
+    },
+    {
+      "id": "U14",
+      "phase": "Unity UI 系统",
+      "title": "GoalReachedPanel.cs 创建",
+      "file": "Assets/Scripts/UI/GoalReachedPanel.cs",
+      "deps": ["U04"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U14\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\UI\\GoalReachedPanel.cs\n\n要求：\n1. [SerializeField] TMP_Text distanceText; [SerializeField] ParticleSystem confettiParticle（可null）; [SerializeField] CanvasGroup canvasGroup;\n2. Start()订阅 GameManager.OnGoalReached += Show\n3. public void Show(GoalReachedData data)：\n   - gameObject.SetActive(true)\n   - canvasGroup.alpha=1\n   - distanceText.text=$\"已跑 {data.distance:F1}m · 还剩 {Mathf.RoundToInt(data.remainingTime)}s\"\n   - confettiParticle?.Play()\n   - 弹入动画（DOTween或协程）\n   - 3秒后淡出，完成后gameObject.SetActive(false)\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U14\"",
+      "validateFiles": ["Assets/Scripts/UI/GoalReachedPanel.cs"],
+      "validateChecklist": [
+        "订阅 GameManager.OnGoalReached",
+        "3秒后自动消失（DelayedCall或协程，3f秒）",
+        "淡出后 gameObject.SetActive(false)"
+      ]
+    },
+    {
+      "id": "U15",
+      "phase": "Unity UI 系统",
+      "title": "AnnouncementPanel.cs 创建",
+      "file": "Assets/Scripts/UI/AnnouncementPanel.cs",
+      "deps": ["U04"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U15\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\UI\\AnnouncementPanel.cs\n\n要求：\n1. [SerializeField] TMP_Text distanceText, difficultyText; [SerializeField] ParticleSystem fullscreenConfetti（可null）\n2. Start()订阅 GameManager.OnRunEnded += Show\n3. public void Show(RunEndedData data)：\n   - gameObject.SetActive(true)\n   - 启动粒子特效\n   - 数字滚动：从0到data.finalDistance（DOTween.To 1.5秒，或协程）\n   - difficultyText.text = GetDifficultyLabel(data.difficulty)\n   - 4秒后：gameObject.SetActive(false)，调用 SettlementUI.Instance.Show(data)\n4. GetDifficultyLabel(string d)：easy→\"简单\"，normal→\"困难\"，hard→\"极难\"\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U15\"",
+      "validateFiles": ["Assets/Scripts/UI/AnnouncementPanel.cs"],
+      "validateChecklist": [
+        "订阅 GameManager.OnRunEnded",
+        "4秒后调用 SettlementUI.Instance.Show(data)",
+        "数字滚动动画存在（DOTween.To 或协程，不是直接赋值）"
+      ]
+    },
+    {
+      "id": "U16",
+      "phase": "Unity UI 系统",
+      "title": "SettlementUI.cs 重构",
+      "file": "Assets/Scripts/UI/SettlementUI.cs",
+      "deps": ["U04", "U11"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求修改代码：\n\n任务ID：U16\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\UI\\SettlementUI.cs\n\n要求（重构现有文件，删除拔河相关）：\n1. Singleton：public static SettlementUI Instance\n2. [SerializeField]：finalDistanceText(TMP_Text), difficultyText(TMP_Text), totalObstaclesText(TMP_Text), mvpNameText(TMP_Text), mvpContributionText(TMP_Text), mvpAvatar(Image), rankingContainer(Transform), rankingItemPrefab(GameObject), restartButton(Button)\n3. public void Show(RunEndedData data)：\n   - gameObject.SetActive(true)\n   - 填充主播成绩数据\n   - 填充MVP信息（头像用AvatarLoader加载）\n   - 循环生成前10名排行榜条目\n   - restartButton.onClick绑定：NetworkManager.Instance.SendResetGame()\n4. 删除原有双阵营相关字段和逻辑（leftTeam, rightTeam, ForceSystem等）\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U16\"",
+      "validateFiles": ["Assets/Scripts/UI/SettlementUI.cs"],
+      "validateChecklist": [
+        "Singleton 存在（public static SettlementUI Instance）",
+        "Show(RunEndedData) 方法存在",
+        "restartButton.onClick 中调用 NetworkManager.Instance.SendResetGame()",
+        "不存在 leftForce/rightForce 等拔河字段"
+      ]
+    },
+    {
+      "id": "U17",
+      "phase": "Unity UI 系统",
+      "title": "SpeedIndicator.cs 创建",
+      "file": "Assets/Scripts/UI/SpeedIndicator.cs",
+      "deps": ["U04", "U05"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U17\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\UI\\SpeedIndicator.cs\n\n要求：\n1. [SerializeField] Image speedBar;\n2. [SerializeField] Color greenColor, orangeColor, redColor;\n3. Update()：\n   - if GameManager.Instance?.Hero == null return\n   - float ratio = Mathf.Clamp01(GameManager.Instance.Hero.SpeedRatio)\n   - speedBar.fillAmount = ratio\n   - ratio>0.7f → green\n   - 0.4~0.7 → orange\n   - <0.4 → red + 闪烁（Mathf.PingPong(Time.time*2,1)影响alpha）\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U17\"",
+      "validateFiles": ["Assets/Scripts/UI/SpeedIndicator.cs"],
+      "validateChecklist": [
+        "读取 GameManager.Instance.Hero.SpeedRatio",
+        "三档颜色逻辑存在（0.7 和 0.4 阈值）",
+        "GameManager.Instance?.Hero 使用空条件运算符"
+      ]
+    },
+    {
+      "id": "U18",
+      "phase": "Unity UI 系统",
+      "title": "MilestonePopup.cs 创建",
+      "file": "Assets/Scripts/UI/MilestonePopup.cs",
+      "deps": ["U05"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U18\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\UI\\MilestonePopup.cs\n\n要求：\n1. [SerializeField] TMP_Text milestoneText; [SerializeField] GameObject milestonePanel;\n2. private Queue<string> _milestoneQueue; private bool _isShowing;\n3. Start()：订阅 HeroController.OnDistanceUpdated += CheckMilestone\n4. CheckMilestone(float distance)：distance>0且是100m整倍时触发（Mathf.FloorToInt(distance/100) > _lastMilestone100）；特殊里程碑(500/1000/2000)显示特殊文字\n5. AddMilestone(string text)：入队，未显示时启动ShowNext协程\n6. IEnumerator ShowNext()：_isShowing=true；每条1.5秒（滑入→等待→滑出）；DOTween或transform.localPosition插值；队列空后_isShowing=false\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U18\"",
+      "validateFiles": ["Assets/Scripts/UI/MilestonePopup.cs"],
+      "validateChecklist": [
+        "使用 Queue<string> 排队显示",
+        "_isShowing 标志防止并发",
+        "订阅 HeroController.OnDistanceUpdated",
+        "CheckMilestone 每100m触发"
+      ]
+    },
+    {
+      "id": "U19",
+      "phase": "Unity UI 系统",
+      "title": "BarrageIndicator.cs 创建",
+      "file": "Assets/Scripts/UI/BarrageIndicator.cs",
+      "deps": ["U04"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U19\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\UI\\BarrageIndicator.cs\n\n要求：\n1. [SerializeField] GameObject bubblePrefab; [SerializeField] Transform container;\n2. 对象池：3个预实例化气泡\n3. private const int MAX_CONCURRENT = 3\n4. private Queue<BarrageObstacleData> _waitQueue; private int _activeCount;\n5. Start()：订阅 GameManager.OnBarrageObstacle += AddBarrageNotify\n6. AddBarrageNotify(BarrageObstacleData data)：入队；_activeCount<MAX_CONCURRENT时立即显示\n7. 每条显示2秒后滑出，_activeCount--，检查队列\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U19\"",
+      "validateFiles": ["Assets/Scripts/UI/BarrageIndicator.cs"],
+      "validateChecklist": [
+        "订阅 GameManager.OnBarrageObstacle",
+        "MAX_CONCURRENT = 3",
+        "使用 Queue 管理等待中的通知"
+      ]
+    },
+    {
+      "id": "U20",
+      "phase": "Unity UI 系统",
+      "title": "ObstacleWarning.cs 创建",
+      "file": "Assets/Scripts/UI/ObstacleWarning.cs",
+      "deps": ["U04"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U20\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\UI\\ObstacleWarning.cs\n\n要求：\n1. [SerializeField] TMP_Text countText; [SerializeField] Color normalColor, warningColor, dangerColor;\n2. private int _activeCount=0\n3. Start()：订阅 GameManager.OnRunUpdate += UpdateFromRunUpdate\n4. UpdateFromRunUpdate(RunUpdateData data)：\n   - _activeCount = data.obstacleCount\n   - <=2：不显示（alpha=0或SetActive(false)）\n   - 3~5：warningColor显示 \"⚠ 障碍 ×N\"\n   - >=6：dangerColor闪烁\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U20\"",
+      "validateFiles": ["Assets/Scripts/UI/ObstacleWarning.cs"],
+      "validateChecklist": [
+        "订阅 GameManager.OnRunUpdate",
+        "三档显示逻辑（<=2 / 3~5 / >=6）",
+        "显示文字包含 obstacleCount 数量"
+      ]
+    },
+    {
+      "id": "U21",
+      "phase": "Unity UI 系统",
+      "title": "DifficultySelectPanel.cs 创建",
+      "file": "Assets/Scripts/UI/DifficultySelectPanel.cs",
+      "deps": ["U04"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求实现代码：\n\n任务ID：U21\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\UI\\DifficultySelectPanel.cs\n\n要求：\n1. 三个难度按钮（[SerializeField] Button easyBtn, normalBtn, hardBtn）\n2. Start()：读取 PlayerPrefs.GetString(\"LastDifficulty\", \"normal\")，默认选中\n3. OnClickEasy()/OnClickNormal()/OnClickHard()：更新selectedDifficulty，更新选中高亮，保存到PlayerPrefs\n4. OnClickStart()：GameManager.Instance.RequestStartGame(selectedDifficulty)\n5. private string _selectedDifficulty = \"normal\"\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U21\"",
+      "validateFiles": ["Assets/Scripts/UI/DifficultySelectPanel.cs"],
+      "validateChecklist": [
+        "使用 PlayerPrefs 读写难度（key: LastDifficulty）",
+        "开始按钮调用 GameManager.Instance.RequestStartGame()",
+        "三个难度按钮有独立的 OnClick 方法"
+      ]
+    },
+    {
+      "id": "U22",
+      "phase": "Unity UI 系统",
+      "title": "GiftHandler.cs 更新",
+      "file": "Assets/Scripts/Systems/GiftHandler.cs",
+      "deps": ["U04"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求修改代码：\n\n任务ID：U22\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scripts\\Systems\\GiftHandler.cs\n\n要求：\n1. 删除对 CapybaraSpawner 的所有调用\n2. 删除对 ForceSystem 的所有调用\n3. 保留 gift_received 消息处理：转发给 GiftNotificationUI（保持原有调用链）\n4. 删除任何障碍物直接生成逻辑（改由 GameManager.OnObstacleSpawned 事件驱动，GiftHandler不需要处理）\n5. 如果有 spawnObstacle 或 CapybaraSpawner 调用，全部删除\n\n注意：\n- 不要使用 namespace\n- 完成后告知 \"TASK COMPLETE: U22\"",
+      "validateFiles": ["Assets/Scripts/Systems/GiftHandler.cs"],
+      "validateChecklist": [
+        "不存在 CapybaraSpawner 引用或调用",
+        "不存在 ForceSystem 引用或调用",
+        "GiftNotificationUI 相关调用保留"
+      ]
+    },
+    {
+      "id": "U23",
+      "phase": "Unity 场景搭建",
+      "title": "场景结构说明文件",
+      "file": "Assets/Scenes/SCENE_SETUP.md",
+      "deps": ["U05", "U06", "U07", "U08", "U10", "U11"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求创建文件：\n\n任务ID：U23\n文件：E:\\AIProject\\DM_ZG\\Assets\\Scenes\\SCENE_SETUP.md\n\n请参考项目CLAUDE.md中的场景结构说明，创建详细的场景搭建说明文件，包含：\n1. GameScene 层级结构（CameraRig, TrackRoot, Hero, GameSystems, Canvas及其所有子节点）\n2. 每个关键组件的参数设置\n3. LayerMask 设置（TrackLayer=8, ObstacleLayer=9）\n4. Script Execution Order（GameManager=-100）\n5. Inspector 绑定说明\n\n参考：E:\\AIProject\\DM_ZG\\CLAUDE.md 中的场景结构部分\n\n完成后告知 \"TASK COMPLETE: U23\"",
+      "validateFiles": ["Assets/Scenes/SCENE_SETUP.md"],
+      "validateChecklist": [
+        "文件存在",
+        "包含 TrackRoot 层级说明",
+        "包含 LayerMask 设置（TrackLayer=8, ObstacleLayer=9）",
+        "包含所有 UI 面板挂载说明",
+        "包含 Script Execution Order 配置说明"
+      ]
+    },
+    {
+      "id": "U24",
+      "phase": "整合与最终验证",
+      "title": "编译错误修复（迭代任务）",
+      "file": "Assets/Scripts",
+      "deps": ["U01","U02","U03","U04","U05","U06","U07","U08","U09","U10","U11","U12","U13","U14","U15","U16","U17","U18","U19","U20","U21","U22","U23"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 5,
+      "cursorPrompt": "请按照以下要求修复编译错误：\n\n任务ID：U24\n项目目录：E:\\AIProject\\DM_ZG\n\n要求：\n1. 读取 Unity Console 输出的编译错误\n2. 逐一修复所有 CS 编译错误\n3. 常见问题预检：\n   - GameManager.Instance.Hero 属性是否已暴露\n   - 所有事件类型签名是否匹配（Action<T>）\n   - using 引用是否完整（using TMPro, using DG.Tweening 等）\n   - ObstacleManager.Instance 是否正确引用\n   - CameraShake.Instance?.Shake() 是否存在对应类\n4. 若无 DOTween 插件：将所有 DOTween 调用替换为等效协程\n5. 确保0编译错误\n\n完成后告知 \"TASK COMPLETE: U24\"",
+      "validateFiles": ["Assets/Scripts"],
+      "validateChecklist": [
+        "Unity 项目编译0错误（无 CS0246/CS0103 错误）",
+        "不存在 JsonUtility.ToJson(new { 匿名对象用法",
+        "TrackManager 使用 ForwardSpeedPositive 而非 CurrentSpeed"
+      ]
+    },
+    {
+      "id": "U25",
+      "phase": "整合与最终验证",
+      "title": "服务端联调验证",
+      "file": "Server",
+      "deps": ["S01","S02","S03","S04","S05","S06","S07","U24"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 3,
+      "cursorPrompt": "请按照以下要求执行验证：\n\n任务ID：U25\n\n要求：\n1. 启动服务端：cd E:\\AIProject\\DM_ZG\\Server && node src/index.js\n2. 验证启动成功无报错\n3. 执行测试脚本：node E:\\AIProject\\DM_ZG\\Server\\test\\test_basic.js\n4. 验证输出 \"ALL TESTS PASSED\"\n5. 若有错误，修复相关服务端代码后重试\n\n完成后告知 \"TASK COMPLETE: U25\"",
+      "validateFiles": ["Server/src/index.js", "Server/test/test_basic.js"],
+      "validateChecklist": [
+        "服务端代码无语法错误",
+        "test_basic.js 包含 ALL TESTS PASSED 输出逻辑",
+        "所有服务端模块可正常 require()"
+      ]
+    },
+    {
+      "id": "TASK-FINAL",
+      "phase": "全流程回归验证",
+      "title": "最终验证清单",
+      "file": "全项目",
+      "deps": ["U25"],
+      "status": "pending",
+      "retries": 0,
+      "maxRetries": 1,
+      "cursorPrompt": null,
+      "validateFiles": [
+        "Server/src/GiftConfig.js",
+        "Server/src/GameEngine.js",
+        "Server/src/PlayerManager.js",
+        "Server/src/Room.js",
+        "Server/src/BarrageSimulator.js",
+        "Assets/Scripts/Core/MessageProtocol.cs",
+        "Assets/Scripts/Core/GameManager.cs",
+        "Assets/Scripts/Core/NetworkManager.cs",
+        "Assets/Scripts/Systems/HeroController.cs",
+        "Assets/Scripts/Entity/ObstacleUnitController.cs",
+        "Assets/Scripts/Systems/ObstacleManager.cs",
+        "Assets/Scripts/Systems/TrackManager.cs",
+        "Assets/Scripts/UI/TopBarUI.cs",
+        "Assets/Scripts/UI/SettlementUI.cs",
+        "Assets/Scripts/UI/UIManager.cs"
+      ],
+      "validateChecklist": [
+        "GiftConfig.js：6个礼物，字段正确",
+        "GameEngine.js：无tanh/速度计算，含_firstPositionReceived",
+        "PlayerManager.js：buildRunSettlementData存在，含clearSessionData",
+        "Room.js：processGift有state检查，含_commentThrottleMap",
+        "BarrageSimulator.js：三种模式存在",
+        "MessageProtocol.cs：包含所有新结构体",
+        "GameManager.cs：6个新事件，HandleGameState存在",
+        "NetworkManager.cs：SendHeroPosition用字符串插值，无匿名对象",
+        "HeroController.cs：Raycast落地，横向速度不受惩罚，ReportPosition用SendHeroPosition",
+        "ObstacleUnitController.cs：HasCollided防重复，OnHitHero检查标志",
+        "ObstacleManager.cs：SpawnOne用SetParent(trackRoot)，ReturnToPool解除父节点",
+        "TrackManager.cs：使用ForwardSpeedPositive",
+        "TopBarUI.cs：订阅OnDistanceUpdated，无拔河字段",
+        "SettlementUI.cs：含Show(RunEndedData)，无拔河字段",
+        "UIManager.cs：ShowReconnecting/HideReconnecting方法存在",
+        "全局无 JsonUtility.ToJson(new { 匿名对象",
+        "TrackManager中无 _hero.CurrentSpeed 使用"
+      ]
+    }
+  ]
+}

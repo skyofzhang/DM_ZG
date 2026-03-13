@@ -1,0 +1,452 @@
+{
+  "name": "卡皮巴拉整蛊冲冲冲 - 自动开发工作流",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-trigger",
+      "name": "定时自动启动",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "capybara-run",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "node-webhook-trigger",
+      "name": "Webhook 手动触发",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        100,
+        450
+      ],
+      "webhookId": "capybara-run-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst path = require('path');\n\nconst queuePath = 'E:\\\\AIProject\\\\DM_ZG\\\\n8n\\\\task_queue.json';\nconst stateDir = 'E:\\\\AIProject\\\\DM_ZG\\\\n8n\\\\state';\nconst statePath = path.join(stateDir, 'progress.json');\n\nif (!fs.existsSync(stateDir)) {\n  fs.mkdirSync(stateDir, { recursive: true });\n}\n\nlet taskQueue;\ntry {\n  taskQueue = JSON.parse(fs.readFileSync(queuePath, 'utf8'));\n} catch (e) {\n  throw new Error('无法读取 task_queue.json: ' + e.message);\n}\n\nlet progress = {};\nif (fs.existsSync(statePath)) {\n  try {\n    progress = JSON.parse(fs.readFileSync(statePath, 'utf8'));\n    console.log('发现已有进度，继续上次执行');\n  } catch(e) {\n    console.log('进度文件损坏，重新开始');\n  }\n}\n\nconst tasks = taskQueue.tasks.map(t => ({\n  ...t,\n  status: progress[t.id]?.status || t.status,\n  retries: progress[t.id]?.retries || t.retries\n}));\n\nconst progressData = {};\ntasks.forEach(t => { progressData[t.id] = { status: t.status, retries: t.retries }; });\nfs.writeFileSync(statePath, JSON.stringify(progressData, null, 2));\n\nreturn [{\n  json: {\n    tasks,\n    projectDir: taskQueue.projectDir,\n    totalTasks: tasks.length,\n    pendingCount: tasks.filter(t => t.status === 'pending').length,\n    completedCount: tasks.filter(t => t.status === 'completed').length\n  }\n}];"
+      },
+      "id": "node-init-queue",
+      "name": "初始化任务队列",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst statePath = 'E:\\\\AIProject\\\\DM_ZG\\\\n8n\\\\state\\\\progress.json';\n\nconst { tasks, projectDir } = $json;\n\nlet progress = {};\ntry {\n  progress = JSON.parse(fs.readFileSync(statePath, 'utf8'));\n} catch(e) {}\n\n// Merge progress into tasks\nconst updatedTasks = tasks.map(t => ({\n  ...t,\n  status: progress[t.id] ? progress[t.id].status : t.status,\n  retries: progress[t.id] ? progress[t.id].retries : t.retries\n}));\n\n// Build task lookup map\nconst taskById = {};\nupdatedTasks.forEach(t => { taskById[t.id] = t; });\n\n// Cascade fail: if any dep is failed, auto-fail dependent tasks\nlet changed = true;\nwhile (changed) {\n  changed = false;\n  updatedTasks.forEach(t => {\n    if (t.status === 'pending' && t.deps && t.deps.length > 0) {\n      const hasFailedDep = t.deps.some(dep => taskById[dep] && taskById[dep].status === 'failed');\n      if (hasFailedDep) {\n        t.status = 'failed';\n        t.retries = 0;\n        progress[t.id] = { status: 'failed', retries: 0 };\n        changed = true;\n      }\n    }\n  });\n}\n\n// Save cascade failures to progress.json\ntry { fs.writeFileSync(statePath, JSON.stringify(progress, null, 2)); } catch(e) {}\n\n// Find next runnable: pending with all deps completed\nconst completedIds = new Set(updatedTasks.filter(t => t.status === 'completed').map(t => t.id));\n\nconst nextTask = updatedTasks.find(t => {\n  if (t.status !== 'pending') return false;\n  if (!t.deps || t.deps.length === 0) return true;\n  return t.deps.every(dep => completedIds.has(dep));\n});\n\nif (!nextTask) {\n  const allDone = updatedTasks.every(t => t.status !== 'pending');\n  const completedCount = updatedTasks.filter(t => t.status === 'completed').length;\n  const failedCount = updatedTasks.filter(t => t.status === 'failed').length;\n  return [{\n    json: {\n      hasTask: false,\n      allDone,\n      message: allDone\n        ? '🎉 全部处理完毕！完成:' + completedCount + ' 失败:' + failedCount\n        : '⚠️ 无可执行任务（依赖死锁）',\n      completedCount,\n      failedCount,\n      tasks: updatedTasks,\n      projectDir\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    hasTask: true,\n    allDone: false,\n    currentTask: nextTask,\n    tasks: updatedTasks,\n    projectDir\n  }\n}];"
+      },
+      "id": "node-get-next-task",
+      "name": "获取下一个任务",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-has-task",
+              "leftValue": "={{ $json.hasTask }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-has-task-check",
+      "name": "有待执行任务?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst path = require('path');\n\nconst { currentTask, tasks, projectDir } = $json;\nif (!currentTask) throw new Error('没有当前任务');\n\nconst { id, file, cursorPrompt, validateChecklist } = currentTask;\n\n// 读取现有文件内容（最多10000字符）\nconst fullPath = path.join(projectDir, file);\nlet fileContextSection = '\\n\\n[目标文件不存在，需要新建]';\ntry {\n  if (fs.existsSync(fullPath)) {\n    const stat = fs.statSync(fullPath);\n    if (stat.isFile()) {\n      const raw = fs.readFileSync(fullPath, 'utf8');\n      const preview = raw.length > 30000\n        ? raw.slice(0, 30000) + '\\n...(文件过长已截断，可用 Read 工具查看完整内容)'\n        : raw;\n      fileContextSection = '\\n\\n===== 现有文件内容（请基于此修改，保留已正确的部分）=====\\n```\\n' + preview + '\\n```';\n    }\n  }\n} catch(e) {\n  fileContextSection = '\\n\\n[读取文件失败: ' + e.message + ']';\n}\n\n// 构建验证清单说明\nconst checklistStr = (validateChecklist || [])\n  .map((item, i) => (i + 1) + '. ' + item)\n  .join('\\n');\n\n// 最终 Prompt = 原始需求 + 现有文件 + 验证清单\nconst prompt = cursorPrompt\n  + fileContextSection\n  + '\\n\\n===== 验证清单（你的代码必须满足以下全部条件）=====\\n'\n  + checklistStr\n  + '\\n\\n完成后请明确输出：TASK COMPLETE: ' + id;\n\nreturn [{\n  json: {\n    taskId: id,\n    taskTitle: currentTask.title,\n    taskFile: file,\n    prompt,\n    currentTask,\n    tasks,\n    projectDir\n  }\n}];"
+      },
+      "id": "node-build-cursor-prompt",
+      "name": "构建 Cursor Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { spawnSync } = require('child_process');\nconst fs = require('fs');\nconst path = require('path');\n\nconst { prompt, taskId, currentTask, tasks, projectDir } = $json;\n\nif (!prompt) throw new Error('prompt 为空，无法调用 claude');\n\nconsole.log(`[执行 Claude Code] 任务 ${taskId} 开始，Prompt 长度: ${prompt.length} 字符`);\n\n// 把 prompt 写入临时文件，避免 shell 转义问题（用 process.env.TEMP 替代 os.tmpdir()）\nconst tmpDir = process.env.TEMP || process.env.TMP || 'C:\\\\Temp';\nconst tmpFile = path.join(tmpDir, `n8n_claude_${taskId}_${Date.now()}.txt`);\nfs.writeFileSync(tmpFile, prompt, 'utf8');\n\n// 使用 8.3 短路径，避免路径含空格被 shell 截断\nconst nodeExe = 'D:\\\\PROGRA~1\\\\nodejs\\\\node.exe';\nconst helperScript = 'E:\\\\AIProject\\\\DM_ZG\\\\n8n\\\\run_claude.js';\nconst cwd = projectDir || 'E:\\\\AIProject\\\\DM_ZG';\n\ntry {\n  const result = spawnSync(\n    nodeExe,\n    [helperScript, tmpFile, cwd],\n    {\n      encoding: 'utf8',\n      timeout: 660000,\n      maxBuffer: 10 * 1024 * 1024\n    }\n  );\n\n  if (result.error) {\n    throw new Error('node 调用失败: ' + result.error.message);\n  }\n  if (result.status !== 0) {\n    const errMsg = result.stderr || ('node 退出码: ' + result.status);\n    throw new Error(errMsg);\n  }\n\n  const output = result.stdout || '';\n  console.log(`[执行 Claude Code] 任务 ${taskId} 完成，输出长度: ${output.length} 字符`);\n\n  return [{ json: { ...$json, claudeOutput: output } }];\n\n} finally {\n  try { fs.unlinkSync(tmpFile); } catch(_) {}\n}"
+      },
+      "id": "node-execute-claude-code",
+      "name": "执行 Claude Code",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst path = require('path');\n\nconst buildCursorNode = $('构建 Cursor Prompt').first().json;\nconst { currentTask, tasks, projectDir } = buildCursorNode;\n\n// 读取验证文件内容\nconst fileContents = {};\nfor (const filePath of (currentTask.validateFiles || [])) {\n  const fullPath = path.join(projectDir, filePath);\n  try {\n    if (fs.existsSync(fullPath)) {\n      const stat = fs.statSync(fullPath);\n      if (stat.isDirectory()) {\n        fileContents[filePath] = '[目录] ' + fs.readdirSync(fullPath).join(', ');\n      } else {\n        const content = fs.readFileSync(fullPath, 'utf8');\n        fileContents[filePath] = content.length > 30000\n          ? content.substring(0, 30000) + '\\n...(内容已截断)'\n          : content;\n      }\n    } else {\n      fileContents[filePath] = '[文件不存在]';\n    }\n  } catch(e) {\n    fileContents[filePath] = '[读取失败: ' + e.message + ']';\n  }\n}\n\nconst checklistStr = (currentTask.validateChecklist || [])\n  .map((item, i) => (i+1) + '. ' + item)\n  .join('\\n');\n\nconst fileSection = Object.entries(fileContents)\n  .map(([file, content]) => '### ' + file + '\\n```\\n' + content + '\\n```')\n  .join('\\n\\n');\n\nconst prompt = '请验证以下文件是否符合要求：\\n\\n'\n  + '任务ID：' + currentTask.id + '\\n'\n  + '任务描述：' + currentTask.title + '\\n\\n'\n  + '## 待验证文件内容\\n\\n'\n  + fileSection + '\\n\\n'\n  + '## 验证点（逐一检查）\\n\\n'\n  + checklistStr + '\\n\\n'\n  + '## 重要验证说明（防止误判）\\n\\n'\n  + '1. 区分\"计算\"与\"字段声明\"：若验证点说\"不存在X计算\"，字段初始化 this.X=0 是允许的，只有存在真正的计算逻辑（如 X=Math.tanh(y)*z）才算不通过\\n'\n  + '2. 若验证点说\"字段/方法存在\"，只需代码中包含该字段声明或函数定义即可\\n'\n  + '3. 验证时以代码实际内容为准，不要推断意图\\n'\n  + '4. 宽松原则：只有明确违反要求才判FAIL，模糊情况判PASS\\n\\n'\n  + '## 输出格式\\n\\n'\n  + '对每个验证点输出 PASS 或 FAIL:[原因]\\n\\n'\n  + '**最终结论必须在回复末尾单独一行，格式严格如下：**\\n'\n  + 'PASS\\n'\n  + '或\\n'\n  + 'FAIL:[第一个失败验证点的编号和原因]';\n\nreturn [{\n  json: {\n    claudePrompt: prompt,\n    taskId: currentTask.id,\n    currentTask,\n    tasks,\n    projectDir\n  }\n}];"
+      },
+      "id": "node-build-claude-prompt",
+      "name": "构建 Claude 验证 Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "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"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {model: \"claude-opus-4-5\", max_tokens: 2048, messages: [{role: \"user\", content: $json.claudePrompt}]} }}",
+        "options": {}
+      },
+      "id": "node-call-claude",
+      "name": "调用 Claude API 验证",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1700,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst statePath = 'E:\\\\AIProject\\\\DM_ZG\\\\n8n\\\\state\\\\progress.json';\n\nconst claudeResponse = $json;\nconst buildClaudeNode = $('构建 Claude 验证 Prompt').first().json;\nconst { taskId, currentTask, tasks, projectDir } = buildClaudeNode;\n\nlet responseText = '';\ntry {\n  responseText = claudeResponse.content[0].text || '';\n} catch(e) {\n  responseText = JSON.stringify(claudeResponse);\n}\n\nconst lines = responseText.split('\\n').map(l => l.trim()).filter(Boolean);\nlet finalResult = 'FAIL:无法解析验证结果';\n\nfor (let i = lines.length - 1; i >= 0; i--) {\n  const line = lines[i];\n  if (line === 'PASS') {\n    finalResult = 'PASS';\n    break;\n  }\n  if (line.startsWith('FAIL:') || line === 'FAIL') {\n    finalResult = line.startsWith('FAIL:') ? line : 'FAIL:未说明原因';\n    break;\n  }\n}\n\nconst isPassed = finalResult === 'PASS';\n\nlet progress = {};\ntry { progress = JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch(e) {}\n\nconst newRetries = isPassed ? (currentTask.retries || 0) : (currentTask.retries || 0) + 1;\n\nconst isFailed = !isPassed && newRetries >= (currentTask.maxRetries || 3);\nprogress[taskId] = {\n  status: isPassed ? 'completed' : (isFailed ? 'failed' : 'pending'),\n  retries: newRetries\n};\n\nfs.writeFileSync(statePath, JSON.stringify(progress, null, 2));\n\nconsole.log(isPassed\n  ? `✅ TASK ${taskId} PASSED`\n  : `❌ TASK ${taskId} FAILED (retry ${newRetries}/${currentTask.maxRetries}): ${finalResult}`);\n\nconst updatedTasks = tasks.map(t => {\n  if (t.id === taskId) {\n    return { ...t, status: isPassed ? 'completed' : 'pending', retries: newRetries };\n  }\n  return t;\n});\n\nreturn [{\n  json: {\n    taskId,\n    isPassed,\n    finalResult,\n    fullResponse: responseText,\n    currentTask: { ...currentTask, retries: newRetries },\n    tasks: updatedTasks,\n    projectDir,\n    retries: newRetries,\n    maxRetries: currentTask.maxRetries\n  }\n}];"
+      },
+      "id": "node-parse-result",
+      "name": "解析验证结果",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-pass",
+              "leftValue": "={{ $json.isPassed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-pass-check",
+      "name": "验证通过?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-can-retry",
+              "leftValue": "={{ $json.retries }}",
+              "rightValue": "={{ $json.maxRetries }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-retry-check",
+      "name": "还可以重试?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { tasks, projectDir } = $json;\nconst allTasks = tasks || [];\nconst completed = allTasks.filter(t => t.status === 'completed').map(t => t.id);\nconst failed = allTasks.filter(t => t.status === 'failed').map(t => t.id + '(x' + t.retries + ')');\nconsole.log('========================================');\nconsole.log('工作流全部执行完毕！');\nconsole.log('完成(' + completed.length + '):', completed.join(', '));\nconsole.log('失败/跳过(' + failed.length + '):', failed.join(', '));\nconsole.log('========================================');\nreturn [{ json: { type: 'done', completed, failed, completedCount: completed.length, failedCount: failed.length, projectDir } }];"
+      },
+      "id": "node-all-done",
+      "name": "全部完成通知",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        450
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst path = require('path');\nconst statePath = path.join('E:', 'AIProject', 'DM_ZG', 'n8n', 'state', 'progress.json');\nconst { taskId, finalResult, retries, maxRetries, tasks, projectDir } = $json;\nconsole.error('TASK_FAILED: ' + taskId + ' retries=' + retries + '/' + maxRetries);\nconst updatedTasks = (tasks || []).map(function(t) {\n  return t.id === taskId ? Object.assign({}, t, { status: 'failed' }) : t;\n});\nreturn [{ json: { type: 'error', taskId: taskId, tasks: updatedTasks, projectDir: projectDir } }];"
+      },
+      "id": "node-error-notify",
+      "name": "错误通知（人工介入）",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2300,
+        500
+      ]
+    }
+  ],
+  "connections": {
+    "定时自动启动": {
+      "main": [
+        [
+          {
+            "node": "初始化任务队列",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook 手动触发": {
+      "main": [
+        [
+          {
+            "node": "初始化任务队列",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "初始化任务队列": {
+      "main": [
+        [
+          {
+            "node": "获取下一个任务",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取下一个任务": {
+      "main": [
+        [
+          {
+            "node": "有待执行任务?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "有待执行任务?": {
+      "main": [
+        [
+          {
+            "node": "构建 Cursor Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "全部完成通知",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "构建 Cursor Prompt": {
+      "main": [
+        [
+          {
+            "node": "执行 Claude Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "执行 Claude Code": {
+      "main": [
+        [
+          {
+            "node": "构建 Claude 验证 Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "构建 Claude 验证 Prompt": {
+      "main": [
+        [
+          {
+            "node": "调用 Claude API 验证",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "调用 Claude API 验证": {
+      "main": [
+        [
+          {
+            "node": "解析验证结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析验证结果": {
+      "main": [
+        [
+          {
+            "node": "验证通过?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "验证通过?": {
+      "main": [
+        [
+          {
+            "node": "获取下一个任务",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "还可以重试?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "还可以重试?": {
+      "main": [
+        [
+          {
+            "node": "构建 Cursor Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "错误通知（人工介入）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "错误通知（人工介入）": {
+      "main": [
+        [
+          {
+            "node": "获取下一个任务",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

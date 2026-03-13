@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "coplay-mcp": {
+      "command": "C:/Users/Administrator/.local/bin/uvx.exe",
+      "args": ["--python", ">=3.11", "coplay-mcp-server@latest"],
+      "env": {
+        "MCP_TOOL_TIMEOUT": "720000",
+        "GEMINI_API_KEY": "AIzaSyDK9GDom7djjKeXoTACnF5joVGseEZBM9U"
+      }
+    }
+  }
+}

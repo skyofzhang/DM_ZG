@@ -1,0 +1,27 @@
+
+10051_os.png
+size: 384,158
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+tx_guangquan
+  rotate: false
+  xy: 158, 28
+  size: 128, 128
+  orig: 128, 128
+  offset: 0, 0
+  index: -1
+tx_shouzhi
+  rotate: false
+  xy: 288, 56
+  size: 94, 100
+  orig: 94, 100
+  offset: 0, 0
+  index: -1
+tx_yuanquan
+  rotate: false
+  xy: 2, 2
+  size: 154, 154
+  orig: 154, 154
+  offset: 0, 0
+  index: -1

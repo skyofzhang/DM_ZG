@@ -1,0 +1,41 @@
+
+40001.png
+size: 255,219
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+tx_cai
+  rotate: false
+  xy: 2, 10
+  size: 175, 77
+  orig: 175, 77
+  offset: 0, 0
+  index: -1
+tx_cb
+  rotate: false
+  xy: 132, 131
+  size: 121, 86
+  orig: 121, 86
+  offset: 0, 0
+  index: -1
+tx_guanban1
+  rotate: false
+  xy: 179, 65
+  size: 64, 64
+  orig: 64, 64
+  offset: 0, 0
+  index: -1
+tx_particle
+  rotate: false
+  xy: 2, 89
+  size: 128, 128
+  orig: 128, 128
+  offset: 0, 0
+  index: -1
+tx_xingguang
+  rotate: false
+  xy: 179, 2
+  size: 57, 61
+  orig: 57, 61
+  offset: 0, 0
+  index: -1
